@@ -605,9 +605,11 @@ void main() {
     test('resolves the approved generic regional mappings', () async {
       final repository = CropVarietyRepository();
 
+      // CORN 150 DAYS (ID 421) is a Region 10 record in the verified CSV;
+      // the previous data mislabeled Region 10 as Region 1.
       final corn150 = await repository.findGenericVariety(
         lineCode: 'CR',
-        region: 1,
+        region: 10,
         varietyName: 'CORN150DAYS',
       );
       final rice100 = await repository.findGenericVariety(
@@ -620,6 +622,9 @@ void main() {
         region: 1,
         varietyName: 'RICE135DAYS',
       );
+      // The CSV lists Region 5 RICE135DAYS twice (IDs 572 and 575). The
+      // duplicate ID 575 row is removed from the bundled data so that
+      // Region 5 resolves to ID 572, as in the previous data.
       final rice135Region5 = await repository.findGenericVariety(
         lineCode: 'RC',
         region: 5,
@@ -647,9 +652,14 @@ void main() {
         await repository.getGenericVarieties(lineCode: 'CR', region: 8),
         isEmpty,
       );
+      // CORN 150 DAYS belongs to Region 10 only; Region 1 must not show it.
       expect(
-        await repository.getGenericVarieties(lineCode: 'RC', region: 10),
-        isEmpty,
+        await repository.findGenericVariety(
+          lineCode: 'CR',
+          region: 1,
+          varietyName: 'CORN 150 DAYS',
+        ),
+        isNull,
       );
     });
 
@@ -669,7 +679,7 @@ void main() {
       expect(choices.any((item) => item.growthStage == 'days114'), isFalse);
     });
 
-    test('discovers no growth stages for Region 10', () async {
+    test('discovers growth stages for Region 10', () async {
       final repository = CropVarietyRepository();
 
       final stages = await repository.getGrowthStages(
@@ -677,7 +687,7 @@ void main() {
         region: 10,
       );
 
-      expect(stages, isEmpty);
+      expect(stages, isNotEmpty);
     });
 
     test('resolves ID 406 for Regions 1 and 13', () async {
@@ -720,7 +730,7 @@ void main() {
       expect(matches.any((variety) => variety.varietyId == 420), isTrue);
     });
 
-    test('returns no Region 10 records from the current source', () async {
+    test('returns Region 10 records from the verified source', () async {
       final repository = CropVarietyRepository();
 
       final matches = await repository.getVarieties(
@@ -729,7 +739,8 @@ void main() {
         growthStage: 'days120',
       );
 
-      expect(matches, isEmpty);
+      expect(matches, isNotEmpty);
+      expect(matches.every((variety) => variety.region == 10), isTrue);
     });
   });
 }

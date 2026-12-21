@@ -1,6 +1,6 @@
 name: ph_crop_varieties
 description: Offline Flutter lookups by line code, exact region, generic variety name, with retained stage-first APIs.
-version: 0.3.0
+version: 0.4.0
 homepage: https://pub.dev/packages/ph_crop_varieties
 repository: https://github.com/Roo0nnie/flutter-pg-crop-varieties
 issue_tracker: https://github.com/Roo0nnie/flutter-pg-crop-varieties/issues

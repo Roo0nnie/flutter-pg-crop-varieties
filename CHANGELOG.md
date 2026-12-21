@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+- Replaced `lib/data/varieties_clean.json` with the verified PCIC/PABS CSV export (7,455 active records).
+- Removed the duplicate Region 5 RICE135DAYS row (ID 575) so Region 5 resolves to ID 572.
+- Added the missing Region 10 records for HV, RC, and CR, and removed the Region 1 duplicates caused by Region 10 rows being labeled as Region 1.
+- Converted `"NULL"` growth stages to `null`, trimmed trailing spaces from `"RC "` line codes, and dropped the inactive RC row `id=3811`.
+- Added `getHighValueCropVarieties` to list every HV variety in a region regardless of growth stage, including `null`, blank, and `"0"` stages.
+- Added `findVarietyByRegionAndId` to resolve a variety by exact region and variety ID (HV by default), for mapping an HV `ProductID`.
+- Kept the existing generic and stage-first RCCR APIs unchanged.
+
 ## 0.3.0
 
 - Added `getGenericVarieties` and `findGenericVariety` for generic rice and corn names within an exact region.

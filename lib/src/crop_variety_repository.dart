@@ -269,6 +269,84 @@ final class CropVarietyRepository {
     return matches.first;
   }
 
+  /// Returns every high-value crop (`HV`) variety in the exact [region].
+  ///
+  /// Unlike the stage-first [getVarieties], this lookup does not filter by
+  /// growth stage, so HV records whose `growthStage` is `null`, blank, or
+  /// `"0"` are included. Identical records are returned once. Results are
+  /// immutable and sorted by variety name (case-insensitive), then variety
+  /// ID. Returns an empty list when [region] is outside 1 through 13.
+  Future<List<CropVariety>> getHighValueCropVarieties({
+    required int region,
+  }) async {
+    if (region < 1 || region > 13) {
+      return const <CropVariety>[];
+    }
+
+    final matches = <CropVariety>{};
+    for (final variety in await _loadVarieties()) {
+      if (_normalizeLineCode(variety.lineCode) != _highValueCropLineCode ||
+          variety.region != region) {
+        continue;
+      }
+      matches.add(variety);
+    }
+
+    final sorted = matches.toList()
+      ..sort((left, right) {
+        final nameComparison = _normalizeVarietyName(left.varietyName)
+            .compareTo(_normalizeVarietyName(right.varietyName));
+        return nameComparison != 0
+            ? nameComparison
+            : left.varietyId.compareTo(right.varietyId);
+      });
+    return List<CropVariety>.unmodifiable(sorted);
+  }
+
+  /// Resolves the variety with [varietyId] in the exact [region].
+  ///
+  /// [lineCode] defaults to `HV`, which lets callers map an HV
+  /// `ProductID` back to its regional variety record without collisions
+  /// from the same ID in another region or line code. Returns `null` when
+  /// no record matches, or when [region] is outside 1 through 13.
+  ///
+  /// Throws [CropVarietyDataException] when the same region, line code,
+  /// and ID map to records that differ in variety name or growth stage.
+  Future<CropVariety?> findVarietyByRegionAndId({
+    required int region,
+    required int varietyId,
+    String lineCode = _highValueCropLineCode,
+  }) async {
+    final normalizedLineCode = _normalizeLineCode(lineCode);
+    if (normalizedLineCode.isEmpty ||
+        varietyId <= 0 ||
+        region < 1 ||
+        region > 13) {
+      return null;
+    }
+
+    final matches = <CropVariety>{};
+    for (final variety in await _loadVarieties()) {
+      if (variety.varietyId == varietyId &&
+          variety.region == region &&
+          _normalizeLineCode(variety.lineCode) == normalizedLineCode) {
+        matches.add(variety);
+      }
+    }
+
+    if (matches.isEmpty) {
+      return null;
+    }
+    if (matches.length > 1) {
+      throw CropVarietyDataException(
+        'The crop variety ID is ambiguous for '
+        'lineCode "$normalizedLineCode", Region $region, and '
+        'varietyID $varietyId: ${matches.length} distinct records.',
+      );
+    }
+    return matches.single;
+  }
+
   Future<List<CropVariety>> _loadVarieties() async {
     final cached = _cachedVarieties;
     if (cached != null) {
@@ -293,6 +371,8 @@ final class CropVarietyRepository {
       }
     }
   }
+
+  static const _highValueCropLineCode = 'HV';
 
   static String _normalizeLineCode(String value) => value.trim().toUpperCase();
 

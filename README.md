@@ -22,7 +22,7 @@ For generic rice and corn options, the package filters by crop line code and exa
 
 ```yaml
 dependencies:
-  ph_crop_varieties: ^0.3.0
+  ph_crop_varieties: ^0.4.0
 ```
 
 Then import its public library:
@@ -154,11 +154,27 @@ The ID is not globally unique and is not used by itself to filter the dropdown. 
 
 If the same complete selection key maps to different IDs, `findVariety` throws `CropVarietyDataException` instead of choosing an arbitrary ID. An unrelated ambiguous key elsewhere in the source data does not prevent valid lookups.
 
+## High-value crop (HV) lookups
+
+HV varieties often have no usable growth stage (`null`, blank, or `"0"`), so the stage-first methods cannot list all of them. Use the region-based HV lookup instead:
+
+```dart
+final hvChoices = await repository.getHighValueCropVarieties(region: 10);
+
+// Resolve an HV ProductID back to its regional record.
+final product = await repository.findVarietyByRegionAndId(
+  region: 10,
+  varietyId: hvChoices.first.varietyId,
+);
+```
+
+`getHighValueCropVarieties` returns every HV record in the exact region, whatever its growth stage, sorted by variety name. `findVarietyByRegionAndId` defaults to `lineCode: 'HV'` and accepts another `lineCode` when needed. It returns `null` when no record matches and throws `CropVarietyDataException` if the same region, line code, and ID map to different records. In the bundled data every `(Region, varietyID)` pair in HV is unique.
+
 ## Region handling
 
 Region values are never inferred or remapped. Every `Region` value is used exactly as supplied in `lib/data/varieties_clean.json`.
 
-The current data has no Region 10 records, so Region 10 lookups return an empty list. Adding valid Region 10 records to the JSON makes them available automatically without a code mapping change.
+Since 0.4.0 the bundled data includes Region 10 records for HV, RC, and CR, taken from the verified CSV export. Earlier versions had no Region 10 records because those rows were labeled as Region 1.
 
 ## Future Farmers App integration
 

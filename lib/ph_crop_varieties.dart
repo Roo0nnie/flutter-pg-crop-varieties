@@ -1,4 +1,3 @@
-/// Offline Philippine crop-variety lookup models and services.
 library;
 
 export 'src/crop_variety.dart';
